@@ -1,0 +1,15 @@
+chess.com +proxy
+play.chess.com +proxy
+beta.chess.com +proxy
+chesskid.com +proxy
+chessclock.com +proxy
+chessgames.com +proxy
+chesscdn.com +proxy
+chessbase.com +proxy
+chessok.com +proxy
+support.chess.com +proxy
+chess.com/club +proxy
+chess.com/tv +proxy
+chess.com/news +proxy
+chess.com/puzzles +proxy
+chess.com/lessons +proxy

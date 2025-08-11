@@ -1,0 +1,12 @@
+microchip.com +proxy
+ww1.microchip.com +proxy
+microchipdirect.com +proxy
+mplabcloud.com +proxy
+microchipdeveloper.com +proxy
+microchiptechnology.com +proxy
+microchip.secure.force.com +proxy
+support.microchip.com +proxy
+store.microchip.com +proxy
+www.microchip.com +proxy
+microchip.widen.net +proxy
+microchiptech.com +proxy

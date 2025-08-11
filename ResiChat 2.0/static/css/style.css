@@ -1,0 +1,68 @@
+.container {
+    display: flex;
+    height: 100vh;
+}
+
+.sidebar {
+    width: 300px;
+    border-right: 1px solid #ccc;
+    padding: 20px;
+}
+
+.chat {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.input-area {
+    padding: 20px;
+    border-top: 1px solid #ccc;
+}
+
+.status {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.status.online {
+    background-color: green;
+}
+
+.auth-form {
+    width: 300px;
+    margin: 100px auto;
+    padding: 20px;
+    border: 1px solid #ccc;
+}
+
+.new-chat {
+    margin: 10px 0;
+}
+
+.new-chat input {
+    width: 70%;
+    padding: 5px;
+}
+
+.new-chat button {
+    padding: 5px 10px;
+}
+
+.contacts li {
+    cursor: pointer;
+    padding: 5px;
+}
+
+.contacts li:hover {
+    background-color: #f0f0f0;
+}

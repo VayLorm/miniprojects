@@ -1,0 +1,14 @@
+telegram.org +proxy
+t.me +proxy
+web.telegram.org +proxy
+desktop.telegram.org +proxy
+macos.telegram.org +proxy
+telegram.me +proxy
+telegram.dog +proxy
+core.telegram.org +proxy
+tdesktop.com +proxy
+telegram.tips +proxy
+telegramusercontent.com +proxy
+webk.telegram.org +proxy
+k.telegram.org +proxy
+telesco.pe +proxy

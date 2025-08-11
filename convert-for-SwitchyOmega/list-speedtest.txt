@@ -1,0 +1,17 @@
+beta.speedtest.net +proxy
+cdnst.net +proxy
+cellmaps.com +proxy
+ekahau.cloud +proxy
+ekahau.com +proxy
+fast.com +proxy
+ookla.com +proxy
+ookla.org +proxy
+ooklaserver.net +proxy
+pingtest.net +proxy
+speedtest.co +proxy
+speedtest.com +proxy
+speedtest.net +proxy
+speedtestcustom.com +proxy
+speedtestlab.net +proxy
+webtest.net +proxy
+www.speedtest.net.cdn.cloudflare.net +proxy

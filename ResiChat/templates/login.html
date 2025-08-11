@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='login-register.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div class="container">
+        <h2>Вход</h2>
+        <form method="POST">
+            <input type="text" name="username" placeholder="Имя пользователя" required>
+            <div class="password-container">
+                <input type="password" name="password" placeholder="Пароль" required>
+                <i class="far fa-eye-slash toggle-password"></i>
+            </div>
+            <input type="submit" value="Войти">
+        </form>
+        <a href="{{ url_for('register') }}">Регистрация</a>
+    </div>
+    <script>
+    document.querySelector('form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        fetch('/login', {
+            method: 'POST',
+            body: new FormData(this),
+            headers: {
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw new Error(data.message || 'Произошла ошибка при входе');
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            showNotification(data.message, data.type);
+            
+            if (data.status === 'success') {
+                window.location.href = data.redirect;
+            }
+        })
+        .catch(error => {
+            showNotification(error.message, 'error');
+        });
+    });
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        
+        notification.style.position = 'fixed';
+        notification.style.top = '20px';
+        notification.style.right = '20px';
+        notification.style.padding = '15px 25px';
+        notification.style.borderRadius = '5px';
+        notification.style.animation = 'slideIn 0.5s ease-out';
+        notification.style.zIndex = '1000';
+        
+        switch(type) {
+            case 'success':
+                notification.style.backgroundColor = '#4CAF50';
+                break;
+            case 'error':
+                notification.style.backgroundColor = '#f44336';
+                break;
+            case 'warning':
+                notification.style.backgroundColor = '#ff9800';
+                break;
+        }
+        
+        notification.style.color = 'white';
+        notification.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+        
+        document.body.appendChild(notification);
+        
+        if (type !== 'success') {
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.5s ease-in';
+                setTimeout(() => {
+                    notification.remove();
+                }, 500);
+            }, 3000);
+        }
+    }
+
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Добавляем обработчик для показа/скрытия пароля
+    document.querySelector('.toggle-password').addEventListener('click', function() {
+        const passwordInput = this.previousElementSibling;
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            this.classList.remove('fa-eye-slash');
+            this.classList.add('fa-eye');
+        } else {
+            passwordInput.type = 'password';
+            this.classList.remove('fa-eye');
+            this.classList.add('fa-eye-slash');
+        }
+    });
+    </script>
+</body>
+</html>

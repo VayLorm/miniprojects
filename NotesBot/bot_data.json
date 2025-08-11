@@ -1,0 +1,17 @@
+{
+    "users": [],
+    "notes": [
+        {
+            "title": "Список покупок",
+            "description": "описание заметки",
+            "date": "17.06.2025 14:10",
+            "completed": true
+        },
+        {
+            "title": "Книги для чтения",
+            "description": "Описание Заметки",
+            "date": "17.06.2025 14:30",
+            "completed": false
+        }
+    ]
+}

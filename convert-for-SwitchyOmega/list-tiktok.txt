@@ -1,0 +1,14 @@
+byteoversea.com +proxy
+muscdn.com +proxy
+musical.ly +proxy
+tik-tokapi.com +proxy
+tiktok.com +proxy
+tiktokcdn-us.com +proxy
+tiktokcdn.com +proxy
+tiktokd.net +proxy
+tiktokd.org +proxy
+tiktokv.com +proxy
+tiktokv.us +proxy
+tiktokw.us +proxy
+ttwstatic.com +proxy
+p16-tiktokcdn-com.akamaized.net +proxy

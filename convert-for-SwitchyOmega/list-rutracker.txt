@@ -1,0 +1,10 @@
+rutracker.org +proxy
+rutracker.net +proxy
+rutracker.cr +proxy
+rutracker.nl +proxy
+rutracker.ru +proxy
+rutracker.cc +proxy
+rutracker.cloud +proxy
+rutracker.in +proxy
+rutracker.me +proxy
+rutracker.is +proxy

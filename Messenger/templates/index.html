@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>🚀 Веб Мессенджер</h1>
+        <p>Войдите или зарегистрируйтесь, чтобы начать общение</p>
+    </div>
+    <div class="form-container">
+        <div id="formTabs" style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+            <button type="button" id="showLogin" style="flex:1;">Вход</button>
+            <button type="button" id="showRegister" style="flex:1;">Регистрация</button>
+        </div>
+        <form id="loginForm" style="display: block;">
+            <div class="input-group">
+                <label for="loginUsername">Имя пользователя:</label>
+                <input type="text" id="loginUsername" name="username" required placeholder="Введите имя пользователя" maxlength="30">
+            </div>
+            <div class="input-group">
+                <label for="loginPassword">Пароль:</label>
+                <input type="password" id="loginPassword" name="password" required placeholder="Введите пароль" maxlength="128">
+            </div>
+            <button type="submit">Войти</button>
+            <div id="loginError" class="error"></div>
+        </form>
+        <form id="registerForm" style="display: none;">
+            <div class="input-group">
+                <label for="registerUsername">Имя пользователя:</label>
+                <input type="text" id="registerUsername" name="username" required placeholder="Введите имя пользователя" maxlength="30">
+            </div>
+            <div class="input-group">
+                <label for="registerPassword">Пароль:</label>
+                <input type="password" id="registerPassword" name="password" required placeholder="Придумайте пароль" maxlength="128">
+            </div>
+            <button type="submit">Зарегистрироваться</button>
+            <div id="registerError" class="error"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const showLogin = document.getElementById('showLogin');
+const showRegister = document.getElementById('showRegister');
+const loginError = document.getElementById('loginError');
+const registerError = document.getElementById('registerError');
+
+showLogin.onclick = function() {
+    loginForm.style.display = 'block';
+    registerForm.style.display = 'none';
+    showLogin.disabled = true;
+    showRegister.disabled = false;
+    loginError.textContent = '';
+    registerError.textContent = '';
+};
+showRegister.onclick = function() {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'block';
+    showLogin.disabled = false;
+    showRegister.disabled = true;
+    loginError.textContent = '';
+    registerError.textContent = '';
+};
+// По умолчанию показываем форму входа
+showLogin.disabled = true;
+
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginError.textContent = '';
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if (!username || !password) {
+        loginError.textContent = 'Введите имя пользователя и пароль';
+        return;
+    }
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await response.json();
+        if (data.success) {
+            window.location.href = '/chat';
+        } else {
+            loginError.textContent = data.error || 'Ошибка входа';
+        }
+    } catch (error) {
+        loginError.textContent = 'Ошибка подключения к серверу';
+    }
+});
+
+registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    registerError.textContent = '';
+    const username = document.getElementById('registerUsername').value.trim();
+    const password = document.getElementById('registerPassword').value;
+    if (!username || !password) {
+        registerError.textContent = 'Введите имя пользователя и пароль';
+        return;
+    }
+    try {
+        const response = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await response.json();
+        if (data.success) {
+            window.location.href = '/chat';
+        } else {
+            registerError.textContent = data.error || 'Ошибка регистрации';
+        }
+    } catch (error) {
+        registerError.textContent = 'Ошибка подключения к серверу';
+    }
+});
+</script>
+{% endblock %}

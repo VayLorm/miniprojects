@@ -1,0 +1,12 @@
+thepiratebay.org +proxy
+thepiratebay.se +proxy
+thepiratebay3.org +proxy
+thepiratebay10.org +proxy
+pirateproxy.live +proxy
+tpb.party +proxy
+thepiratebay.vip +proxy
+thepiratebay.rocks +proxy
+thepirate-bay.org +proxy
+pirate-bay.net +proxy
+tpbproxy.org +proxy
+thepiratebay0.org +proxy

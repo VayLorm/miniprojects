@@ -1,0 +1,568 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Messenger</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="sidebar">
+            <h2>Мессенджер</h2>
+            <div class="online-users">Онлайн: <span id="online-users"></span></div>
+            
+            <div class="chats-list">
+                <!-- Здесь будут все чаты -->
+            </div>
+            
+            <form method="POST" action="{{ url_for('create_group') }}" class="create-group-form">
+                <input type="text" name="group_name" placeholder="Название группы">
+                <input type="submit" value="Создать группу">
+            </form>
+            
+            <a href="{{ url_for('logout') }}" class="logout-btn">Выйти</a>
+        </div>
+        
+        <div class="chat-area">
+            <h3 id="chat-title"></h3>
+            <div id="messages"></div>
+            <div id="typing">
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+            <div class="message-input">
+                <input type="text" id="message" placeholder="Написать сообщение..." onkeyup="handleTyping(event)">
+                <button onclick="sendMessage()">Отправить</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Глобальные переменные
+        const socket = io();
+        let currentRoom = null;
+        let isGroup = false;
+        let currentChatName = '';
+        let typingTimer = null;
+        let isTypingShown = false;
+        let lastTypingUser = null;
+
+        // Дополнительные настройки уведомлений
+        const notificationSettings = {
+            soundEnabled: true,
+            autoClose: true,
+            closeTimeout: 5000
+        };
+
+        // Функция debounce
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Функция обработки печатания
+        function handleTyping(event) {
+            if (currentRoom && event.key !== 'Enter') {
+                debouncedEmitTyping(currentRoom, isGroup);
+            } else if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Создаем отложенную функцию для отправки события печатания
+        const debouncedEmitTyping = debounce((roomId, isGroup) => {
+            socket.emit('typing', {
+                room_id: roomId,
+                is_group: isGroup
+            });
+        }, 300);
+
+        // Обработчик события печатания
+        socket.on('user_typing', (data) => {
+            if ((currentRoom === data.room_id || currentRoom === data.user_id) && 
+                data.user_id !== {{ session.user_id }}) {
+                
+                const typingDiv = document.getElementById('typing');
+                
+                // Показываем индикатор только если он еще не показан или сменился печатающий пользователь
+                if (!isTypingShown || lastTypingUser !== data.username) {
+                    typingDiv.innerHTML = `
+                        <span class="typing-username">${data.username}</span>
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    `;
+                    typingDiv.classList.add('is-typing');
+                    isTypingShown = true;
+                    lastTypingUser = data.username;
+                }
+
+                // Обновляем таймер
+                if (typingTimer) {
+                    clearTimeout(typingTimer);
+                }
+
+                typingTimer = setTimeout(() => {
+                    typingDiv.classList.remove('is-typing');
+                    isTypingShown = false;
+                    lastTypingUser = null;
+                }, 2000);
+            }
+        });
+
+        // Функция сохранения состояния чата
+        function saveChatState() {
+            const chatState = {
+                roomId: currentRoom,
+                isGroup: isGroup,
+                chatName: currentChatName
+            };
+            localStorage.setItem('chatState', JSON.stringify(chatState));
+        }
+
+        // Функция для плавной прокрутки к последнему сообщению
+        function scrollToBottom() {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.scrollTo({
+                top: messagesDiv.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // Функция отправки сообщения
+        function sendMessage() {
+            const messageInput = document.getElementById('message');
+            const message = messageInput.value.trim();
+            
+            if (message && currentRoom) {
+                console.log('Отправка сообщения:', { // Для отладки
+                    room_id: currentRoom,
+                    message: message,
+                    is_group: isGroup
+                });
+
+                socket.emit('send_message', {
+                    room_id: currentRoom,
+                    message: message,
+                    is_group: isGroup
+                });
+                
+                messageInput.value = '';
+                
+                // Сбрасываем состояние печатания
+                const typingDiv = document.getElementById('typing');
+                typingDiv.classList.remove('is-typing');
+                isTypingShown = false;
+                lastTypingUser = null;
+                if (typingTimer) {
+                    clearTimeout(typingTimer);
+                }
+            }
+        }
+
+        // Функция загрузки чата
+        function loadChat(roomId, group, groupName = '') {
+            currentRoom = roomId;
+            isGroup = group;
+            currentChatName = groupName;
+            socket.emit('join', {room: roomId});
+            
+            saveChatState();
+            
+            fetch(`/get_history/${roomId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(messages => {
+                    const messagesDiv = document.getElementById('messages');
+                    let messagesContent = messagesDiv.querySelector('.messages-content');
+                    if (!messagesContent) {
+                        messagesContent = document.createElement('div');
+                        messagesContent.className = 'messages-content';
+                        messagesDiv.appendChild(messagesContent);
+                    }
+                    messagesContent.innerHTML = '';
+                    
+                    if (messages.length === 0) {
+                        messagesContent.innerHTML = '<p class="no-messages">Нет сообщений</p>';
+                    } else {
+                        messages.forEach(msg => {
+                            const isOwnMessage = msg[2] === '{{ session.username }}';
+                            messagesContent.innerHTML += `
+                                <p class="message ${isOwnMessage ? 'own-message' : ''}">
+                                    <span class="message-username">${msg[2]}</span>
+                                    <span class="message-time">${msg[1].slice(11, 16)}</span>
+                                    <span class="message-content">${msg[0]}</span>
+                                </p>`;
+                        });
+                    }
+                    
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                })
+                .catch(error => {
+                    console.error('Error loading chat history:', error);
+                    document.getElementById('messages').innerHTML = 
+                        '<p class="error-message">Ошибка при загрузке сообщений</p>';
+                });
+                
+            const chatTitle = document.getElementById('chat-title');
+            if (group) {
+                chatTitle.innerText = groupName;
+            } else {
+                const userElement = document.querySelector(`[data-user-id="${roomId}"]`);
+                const username = userElement ? userElement.textContent : `Пользователь ${roomId}`;
+                chatTitle.innerText = username;
+            }
+            
+            // Сбрасываем состояние печатания при смене чата
+            const typingDiv = document.getElementById('typing');
+            typingDiv.classList.remove('is-typing');
+            isTypingShown = false;
+            lastTypingUser = null;
+            if (typingTimer) {
+                clearTimeout(typingTimer);
+            }
+        }
+
+        // Функция для восстановления состояния чата
+        function restoreChatState() {
+            const savedState = localStorage.getItem('chatState');
+            if (savedState) {
+                const { roomId, isGroup, chatName } = JSON.parse(savedState);
+                if (roomId) {
+                    loadChat(roomId, isGroup, chatName);
+                    
+                    const chatItems = document.querySelectorAll('.chat-item');
+                    chatItems.forEach(item => {
+                        item.classList.remove('active');
+                        if (item.dataset.roomId === String(roomId)) {
+                            item.classList.add('active');
+                        }
+                    });
+                }
+            }
+        }
+
+        // Обработчики событий сокета
+        socket.on('connect', () => {
+            socket.emit('join', {room: '{{ session.user_id }}'});
+        });
+
+        // Обработчик новых сообщений
+        socket.on('new_message', (data) => {
+            console.log('Получено новое сообщение:', data); // Для отладки
+
+            if (currentRoom === data.room_id) {
+                // Добавляем сообщение в текущий чат
+                const messagesDiv = document.getElementById('messages');
+                let messagesContent = messagesDiv.querySelector('.messages-content');
+                if (!messagesContent) {
+                    messagesContent = document.createElement('div');
+                    messagesContent.className = 'messages-content';
+                    messagesDiv.appendChild(messagesContent);
+                }
+                
+                const isOwnMessage = data.username === '{{ session.username }}';
+                const messageElement = document.createElement('p');
+                messageElement.className = `message ${isOwnMessage ? 'own-message' : ''}`;
+                messageElement.innerHTML = `
+                    <span class="message-username">${data.username}</span>
+                    <span class="message-time">${data.timestamp}</span>
+                    <span class="message-content">${data.message}</span>
+                `;
+                messagesContent.appendChild(messageElement);
+                
+                // Прокручиваем к новому сообщению
+                scrollToBottom();
+            } else {
+                // Показываем уведомление только если это не текущий чат
+                showNotification(data.username, data.message);
+            }
+
+            // Обновляем список чатов
+            updateChatsList();
+        });
+
+        socket.on('user_status', (data) => {
+            updateOnlineUsers();
+            updateChatsList();
+        });
+
+        // Обработка добавления в группу в реальном времени
+        socket.on('group_added', (data) => {
+            const groupList = document.getElementById('group-list');
+            const newGroup = document.createElement('li');
+            newGroup.innerHTML = `
+                <a href="#" onclick="loadChat(${data.group_id}, 1, '${data.group_name}')">${data.group_name}</a>
+                <form method="POST" action="/add_to_group" style="display: inline;">
+                    <input type="hidden" name="group_id" value="${data.group_id}">
+                    <select name="user_id">
+                        {% for user in users %}
+                            <option value="{{ user[0] }}">{{ user[1] }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="submit" value="Добавить">
+                </form>
+            `;
+            groupList.appendChild(newGroup);
+        });
+
+        function updateOnlineUsers() {
+            fetch('/get_online_users')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(users => {
+                    document.getElementById('online-users').innerText = users.join(', ') || 'Нет пользователей онлайн';
+                })
+                .catch(error => {
+                    console.error('Ошибка при получении онлайн-пользователей:', error);
+                    document.getElementById('online-users').innerText = 'Ошибка загрузки';
+                });
+        }
+
+        socket.on('group_deleted', (data) => {
+            const groupElement = document.getElementById(`group-${data.group_id}`);
+            if (groupElement) {
+                groupElement.remove();
+            }
+            if (currentRoom === data.group_id) {
+                document.getElementById('chat-title').innerText = '';
+                document.getElementById('messages').innerHTML = '';
+                currentRoom = null;
+            }
+        });
+
+        // Обработка выхода из группы
+        socket.on('group_left', (data) => {
+            const groupElement = document.getElementById(`group-${data.group_id}`);
+            if (groupElement) {
+                groupElement.remove();
+            }
+            if (currentRoom === data.group_id) {
+                document.getElementById('chat-title').innerText = '';
+                document.getElementById('messages').innerHTML = '';
+                currentRoom = null;
+            }
+        });
+
+        updateOnlineUsers();
+
+        // Добавляем новую функцию для генерации градиента
+        function generateGradient(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const h1 = hash % 360;
+            const h2 = (hash * 2) % 360;
+            return `linear-gradient(135deg, hsl(${h1}, 70%, 50%), hsl(${h2}, 70%, 50%))`;
+        }
+
+        // Функция для обновления списка чатов
+        function updateChatsList() {
+            const chatsList = document.querySelector('.chats-list');
+            let allChats = [];
+            
+            // Сначала получаем список онлайн пользователей
+            fetch('/get_online_users')
+                .then(response => response.json())
+                .then(onlineUsers => {
+                    // Собираем личные чаты
+                    {% for user in users %}
+                    allChats.push({
+                        id: {{ user[0] }},
+                        name: "{{ user[1] }}",
+                        isGroup: false,
+                        lastMessage: null,
+                        timestamp: null,
+                        isOnline: onlineUsers.includes("{{ user[1] }}")
+                    });
+                    {% endfor %}
+                    
+                    // Собираем групповые чаты
+                    {% for group in groups %}
+                    allChats.push({
+                        id: {{ group[0] }},
+                        name: "{{ group[1] }}",
+                        isGroup: true,
+                        lastMessage: null,
+                        timestamp: null,
+                        creatorId: {{ group.creator_id }}
+                    });
+                    {% endfor %}
+                    
+                    // Получаем последние сообщения и обновляем список
+                    return Promise.all(allChats.map(chat => 
+                        fetch(`/get_history/${chat.id}`)
+                            .then(response => response.json())
+                            .then(messages => {
+                                if (messages.length > 0) {
+                                    const lastMsg = messages[messages.length - 1];
+                                    chat.lastMessage = lastMsg[0];
+                                    chat.timestamp = lastMsg[1];
+                                } else {
+                                    chat.lastMessage = chat.isGroup ? `${chat.name} создана` : null;
+                                    chat.timestamp = null;
+                                }
+                                return chat;
+                            })
+                    ));
+                })
+                .then(chatsWithMessages => {
+                    // Сортируем чаты
+                    chatsWithMessages.sort((a, b) => {
+                        if (!a.timestamp && !b.timestamp) return 0;
+                        if (!a.timestamp) return 1;
+                        if (!b.timestamp) return -1;
+                        return new Date(b.timestamp) - new Date(a.timestamp);
+                    });
+                    
+                    // Очищаем и заполняем список чатов
+                    chatsList.innerHTML = '';
+                    chatsWithMessages.forEach(chat => {
+                        const chatElement = document.createElement('div');
+                        chatElement.className = 'chat-item';
+                        chatElement.onclick = () => loadChat(chat.id, chat.isGroup, chat.name);
+                        
+                        const avatarContainer = document.createElement('div');
+                        avatarContainer.className = 'avatar-container';
+                        
+                        const avatar = document.createElement('div');
+                        avatar.className = 'chat-avatar';
+                        avatar.style.background = generateGradient(chat.name);
+                        avatar.textContent = chat.name[0].toUpperCase();
+                        
+                        avatarContainer.appendChild(avatar);
+                        
+                        // Добавляем индикатор онлайн статуса для личных чатов
+                        if (!chat.isGroup && chat.isOnline) {
+                            const onlineIndicator = document.createElement('div');
+                            onlineIndicator.className = 'online-indicator';
+                            avatarContainer.appendChild(onlineIndicator);
+                        }
+                        
+                        const info = document.createElement('div');
+                        info.className = 'chat-info';
+                        info.innerHTML = `
+                            <div class="chat-name">${chat.name}</div>
+                            <div class="chat-last-message">${chat.lastMessage || 'Нет сообщений'}</div>
+                            ${chat.timestamp ? `<div class="chat-time">${new Date(chat.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>` : ''}
+                        `;
+                        
+                        chatElement.appendChild(avatarContainer);
+                        chatElement.appendChild(info);
+                        chatsList.appendChild(chatElement);
+                    });
+                });
+        }
+
+        // Обработчики событий страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            const messageInput = document.getElementById('message');
+            messageInput.addEventListener('keypress', handleTyping);
+            messageInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            restoreChatState();
+            updateChatsList();
+            requestNotificationPermission();
+        });
+
+        window.addEventListener('beforeunload', () => {
+            saveChatState();
+        });
+
+        // Добавим обработку ошибок подключения
+        socket.on('connect_error', (error) => {
+            console.error('Socket connection error:', error);
+        });
+
+        socket.on('error', (error) => {
+            console.error('Socket error:', error);
+        });
+
+        // Обработка отключения сокета
+        socket.on('disconnect', () => {
+            console.log('Disconnected from server');
+            // Сохраняем состояние при отключении
+            saveChatState();
+        });
+
+        // Функция для запроса разрешения на уведомления
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                console.log("Этот браузер не поддерживает уведомления");
+                return;
+            }
+
+            if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        console.log("Разрешение на уведомления получено");
+                    }
+                });
+            }
+        }
+
+        // Функция для показа уведомления
+        function showNotification(username, message) {
+            if (Notification.permission === "granted" && document.hidden) {
+                const notification = new Notification("Новое сообщение", {
+                    body: `${username}: ${message}`,
+                    tag: 'message',
+                    silent: false,
+                    requireInteraction: false
+                });
+
+                notification.onclick = function() {
+                    window.focus();
+                    this.close();
+                };
+
+                setTimeout(() => notification.close(), 5000);
+            }
+        }
+
+        // Функция для создания URL аватара (можно использовать градиент как в чате)
+        function generateAvatarUrl(username) {
+            // Здесь можно добавить логику создания аватара
+            // Пока возвращаем пустую строку или дефолтную иконку
+            return '/static/default-avatar.png'; // Замените на путь к вашей иконке
+        }
+
+        // Функция для воспроизведения звука
+        function playNotificationSound() {
+            if (notificationSettings.soundEnabled) {
+                const audio = new Audio('/static/notification.mp3'); // Добавьте свой звук
+                audio.play().catch(e => console.log('Ошибка воспроизведения звука:', e));
+            }
+        }
+    </script>
+</body>
+</html>

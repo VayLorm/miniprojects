@@ -1,0 +1,119 @@
+body {
+  font-family: Arial, Verdana,  sans-serif; /* Семейство шрифтов */
+  font-size: 11pt; /* Размер основного шрифта в пунктах  */
+  background-color: #f0f0f0; /* Цвет фона веб-страницы */
+  color: #333; /* Цвет основного текста */ 
+}
+h1 {
+  font-family: Arial, sans-serif;
+  font-size: 36px;
+  font-weight: bold;
+  color: #333;
+  text-align: center;
+  margin-top: 50px;
+  margin-bottom: 30px;
+}
+text {
+  text-align: justify; /* Выравнивание по ширине */
+  margin-left: 40px; /* Отступ слева в пикселах */
+  margin-right: 40px; /* Отступ справа в пикселах */
+  padding-left: 10px; /* Отступ от линии слева до текста  */
+  padding-bottom: 10px; /* Отступ от линии снизу до текста  */
+}
+
+a[href="/about"] {
+  display: block;
+  width: 200px;
+  background-color: #007bff;
+  color: #fff;
+  text-decoration: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  margin-top: 30px;
+  text-align: center;
+  transition: background-color 0.3s ease;
+}
+
+a[href="/about"]:hover {
+  background-color: #0056b3;
+}
+
+p {
+    font-family: Arial, sans-serif; /* Шрифт для текста */
+    font-size: 16px; /* Размер шрифта */
+    line-height: 1.6; /* Межстрочный интервал */
+    color: #333; /* Цвет текста */
+    margin: 15px 0; /* Отступы сверху и снизу */
+    padding: 10px; /* Внутренние отступы */
+    background-color: #f9f9f9; /* Светлый фон */
+    border-left: 4px solid #007BFF; /* Левый бордер для выделения */
+    border-radius: 4px; /* Скругленные углы */
+    max-width: 600px; /* Максимальная ширина параграфа */
+    width: 100%; /* Ширина 100% от родительского элемента */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Тень для глубины */
+    /*margin-left: auto;  Автоматический отступ слева */
+    margin-right: auto; /* Автоматический отступ справа */
+}
+
+.quote {
+    display: inline-block; /* Позволяет блоку занимать только необходимую ширину */
+    font-style: italic; /* Курсив для текста цитаты */
+    border-left: 4px solid #ccc; /* Левый бордер для выделения */
+    padding: 10px 20px; /* Отступы внутри блока */
+    margin: 20px auto; /* Центрирование блока с отступами сверху и снизу */
+    background-color: #f9f9f9; /* Светлый фон для цитаты */
+    color: #333; /* Цвет текста */
+    max-width: 600px; /* Максимальная ширина блока */
+    text-align: left; /* Выравнивание текста по левому краю */
+    position: relative; /* Для позиционирования псевдоэлементов */
+}
+
+.quote cite {
+    display: block; /* Отображаем как блочный элемент */
+    margin-top: 10px; /* Отступ сверху для цитаты */
+    font-weight: bold; /* Жирный шрифт для автора */
+    text-align: right; /* Выравнивание текста вправо */
+    color: #555; /* Цвет текста для автора */
+}
+
+.quote::before {
+    content: "“"; /* Открывающая кавычка */
+    font-size: 4em; /* Размер кавычки */
+    position: absolute; /* Абсолютное позиционирование */
+    left: -6px; /* Сдвиг влево */
+    top: -10px; /* Сдвиг вверх */
+    color: #ccc; /* Цвет кавычки */
+}
+
+.quote::after {
+    content: "”"; /* Закрывающая кавычка */
+    font-size: 4em; /* Размер кавычки */
+    position: absolute; /* Абсолютное позиционирование */
+    right: 0px; /* Сдвиг вправо */
+    bottom: -40px; /* Сдвиг вниз */
+    color: #ccc; /* Цвет кавычки */
+}
+
+code {
+    font-family: "Courier New", monospace; /* Шрифт для кода */
+    background-color: #f5f5f5; /* Светлый фон для блока кода */
+    padding: 2px 4px; /* Отступы внутри блока */
+    border-radius: 4px; /* Скругленные углы */
+    color: #c7254e; /* Цвет текста кода */
+}
+
+pre {
+    font-family: "Courier New", monospace; /* Шрифт для блока кода */
+    background-color: #f5f5f5; /* Светлый фон для блока кода */
+    padding: 10px; /* Отступы внутри блока */
+    border-radius: 4px; /* Скругленные углы */
+    overflow-x: auto; /* Горизонтальная прокрутка при необходимости */
+    white-space: pre-wrap; /* Перенос строк */
+    word-wrap: break-word; /* Перенос слов */
+}
+
+pre code {
+    background-color: transparent; /* Прозрачный фон для кода внутри блока */
+    padding: 0; /* Сброс отступов */
+    color: inherit; /* Наследует цвет от родительского элемента */
+}

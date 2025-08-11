@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>О нас</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='about.css') }}">
+</head>
+<body>
+    <h1>Страница "О нас"</h1>
+	<main>
+        <section class="author-list">
+            <div class="author-card">
+                <img src="{{ url_for('static', filename='author1.jpg') }}" alt="Автор 1" class="author-photo">
+                <h2 class="author-name">VayLorm</h2>
+                <p class="author-bio">Мальчик, который выжил.</p>
+            </div>
+            <div class="author-card">
+                <img src="{{ url_for('static', filename='author2.jpg') }}" alt="Автор 2" class="author-photo">
+                <h2 class="author-name">Нейросеть</h2>
+                <p class="author-bio">Удобный инструмент.</p>
+            </div>
+            <!-- Добавьте больше авторов по аналогии -->
+        </section>
+    </main>
+    <a href="/">На главную</a>
+</body>
+</html>

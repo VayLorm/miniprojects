@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Restricted</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes bounce {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+            100% { transform: scale(1); }
+        }
+        .gradient-bg {
+            background: linear-gradient(270deg, #6B7280, #4B5563, #1F2937, #111827);
+            background-size: 800% 800%;
+            animation: gradient 15s ease infinite;
+        }
+        .fade-in {
+            opacity: 0;
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+        .bounce {
+            animation: bounce 0.5s ease-in-out forwards;
+        }
+        .hidden-initial {
+            opacity: 0;
+        }
+        .persistent {
+            opacity: 1 !important;
+        }
+    </style>
+</head>
+<body class="gradient-bg flex items-center justify-center min-h-screen text-white">
+    <div id="loader" class="flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-t-transparent border-white rounded-full animate-spin"></div>
+        <p class="mt-4 text-lg">Loading...</p>
+    </div>
+    <div id="content" class="text-center space-y-6 hidden">
+        <h1 id="title" class="text-4xl md:text-6xl font-bold hidden-initial">Access Restricted</h1>
+        <p id="message" class="text-lg md:text-xl hidden-initial">We're sorry, but access is blocked due to your country.</p>
+        <div id="icon" class="hidden-initial">
+            <svg class="w-24 h-24 mx-auto text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-12.728 12.728M5.636 5.636l12.728 12.728"></path>
+            </svg>
+        </div>
+        <p id="info" class="text-sm hidden-initial">For more information, contact support or explore our <a href="#" class="underline hover:text-gray-300">premium plans</a>.</p>
+    </div>
+    <script>
+        setTimeout(() => {
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+            const elements = [
+                { id: 'title', delay: 0 },
+                { id: 'message', delay: 500 },
+                { id: 'icon', delay: 1000 },
+                { id: 'info', delay: 1500 }
+            ];
+
+            elements.forEach(({ id, delay }) => {
+                setTimeout(() => {
+                    const element = document.getElementById(id);
+                    element.classList.remove('hidden-initial');
+                    element.classList.add('fade-in');
+                    if (id === 'icon') {
+                        setTimeout(() => {
+                            element.classList.add('bounce');
+                            element.classList.add('persistent');
+                            element.classList.add('pulse');
+                        }, 500);
+                    }
+                }, delay);
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

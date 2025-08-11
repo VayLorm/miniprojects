@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    .chat-container {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        max-width: none;
+        border-radius: 0;
+    }
+
+    .chat-header {
+        background: #0088cc;
+        color: white;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chat-info h2 {
+        margin: 0;
+        font-size: 1.2rem;
+    }
+
+    .online-count {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    .user-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .logout-btn {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: background-color 0.3s;
+    }
+
+    .logout-btn:hover {
+        background: rgba(255,255,255,0.3);
+        color: white;
+    }
+
+    .messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        background: #f8f9fa;
+    }
+
+    .message {
+        margin-bottom: 1rem;
+        padding: 0.75rem;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        animation: slideIn 0.3s ease-out;
+    }
+
+    .message.own {
+        background: #0088cc;
+        color: white;
+        margin-left: 20%;
+    }
+
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .username {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .timestamp {
+        font-size: 0.8rem;
+        opacity: 0.7;
+    }
+
+    .message-content {
+        word-wrap: break-word;
+        line-height: 1.4;
+    }
+
+    .input-container {
+        padding: 1rem;
+        background: white;
+        border-top: 1px solid #e1e5e9;
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .message-input {
+        flex: 1;
+        border: 1px solid #e1e5e9;
+        border-radius: 20px;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        resize: none;
+    }
+
+    .send-button {
+        background: #0088cc;
+        border: none;
+        border-radius: 50%;
+        width: 45px;
+        height: 45px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .typing-indicator {
+        font-style: italic;
+        color: #666;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .system-message {
+        text-align: center;
+        color: #666;
+        font-size: 0.9rem;
+        padding: 0.5rem;
+        background: #e9ecef;
+        border-radius: 20px;
+        margin: 0.5rem 0;
+    }
+
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 0.75rem;
+        border-radius: 8px;
+        margin: 0.5rem 0;
+        border: 1px solid #f5c6cb;
+        text-align: center;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .message.own {
+            margin-left: 10%;
+        }
+        
+        .input-container {
+            padding: 0.5rem;
+        }
+        
+        .message-input {
+            font-size: 16px; /* Предотвращает зум на iOS */
+        }
+        
+        .user-controls {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container chat-container">
+    <div class="chat-header">
+        <div class="chat-info">
+            <h2>Общий чат</h2>
+            <div class="online-count" id="onlineCount">Подключение...</div>
+        </div>
+        <div class="user-controls">
+            <span>{{ username }}</span>
+            <a href="/logout" class="logout-btn">Выйти</a>
+        </div>
+    </div>
+    
+    <div class="messages-container" id="messagesContainer">
+        <div class="system-message">Добро пожаловать в чат! 👋</div>
+    </div>
+    
+    <div class="typing-indicator" id="typingIndicator" style="display: none;"></div>
+    
+    <div class="input-container">
+        <textarea class="message-input" id="messageInput" 
+                  placeholder="Напишите сообщение..." 
+                  rows="1" maxlength="1000"></textarea>
+        <button class="send-button" id="sendButton">📤</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+const socket = io();
+const messagesContainer = document.getElementById('messagesContainer');
+const messageInput = document.getElementById('messageInput');
+const sendButton = document.getElementById('sendButton');
+const onlineCount = document.getElementById('onlineCount');
+const typingIndicator = document.getElementById('typingIndicator');
+
+let typingTimer;
+let isTyping = false;
+
+// Загрузка истории сообщений
+async function loadMessages() {
+    try {
+        const response = await fetch('/api/messages');
+        if (!response.ok) {
+            if (response.status === 401) {
+                window.location.href = '/';
+                return;
+            }
+            throw new Error('Ошибка загрузки сообщений');
+        }
+        const messages = await response.json();
+        messages.forEach(message => displayMessage(message));
+        scrollToBottom();
+    } catch (error) {
+        console.error('Ошибка загрузки сообщений:', error);
+        showError('Ошибка загрузки сообщений');
+    }
+}
+
+// Отображение сообщения
+function displayMessage(message) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${message.username === '{{ username }}' ? 'own' : ''}`;
+    
+    const timestamp = new Date(message.timestamp).toLocaleTimeString('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+    
+    messageDiv.innerHTML = `
+        <div class="message-header">
+            <span class="username">${escapeHtml(message.username)}</span>
+            <span class="timestamp">${timestamp}</span>
+        </div>
+        <div class="message-content">${escapeHtml(message.content)}</div>
+    `;
+    
+    messagesContainer.appendChild(messageDiv);
+    scrollToBottom();
+}
+
+// Отображение ошибки
+function showError(message) {
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'error-message';
+    errorDiv.textContent = message;
+    messagesContainer.appendChild(errorDiv);
+    scrollToBottom();
+    
+    // Удаляем ошибку через 5 секунд
+    setTimeout(() => {
+        if (errorDiv.parentNode) {
+            errorDiv.parentNode.removeChild(errorDiv);
+        }
+    }, 5000);
+}
+
+// Экранирование HTML
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Прокрутка вниз
+function scrollToBottom() {
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Отправка сообщения
+function sendMessage() {
+    const message = messageInput.value.trim();
+    if (message) {
+        socket.emit('send_message', { message });
+        messageInput.value = '';
+        adjustTextareaHeight();
+        stopTyping();
+    }
+}
+
+// Автоматическое изменение высоты textarea
+function adjustTextareaHeight() {
+    messageInput.style.height = 'auto';
+    messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+}
+
+// Индикатор печати
+function startTyping() {
+    if (!isTyping) {
+        isTyping = true;
+        socket.emit('typing', { typing: true });
+    }
+    
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(stopTyping, 1000);
+}
+
+function stopTyping() {
+    if (isTyping) {
+        isTyping = false;
+        socket.emit('typing', { typing: false });
+    }
+    clearTimeout(typingTimer);
+}
+
+// События Socket.IO
+socket.on('connect', () => {
+    loadMessages();
+});
+
+socket.on('disconnect', () => {
+    showError('Соединение потеряно. Переподключение...');
+});
+
+socket.on('connect_error', () => {
+    showError('Ошибка подключения к серверу');
+});
+
+socket.on('new_message', (message) => {
+    displayMessage(message);
+});
+
+socket.on('error', (data) => {
+    showError(data.message || 'Произошла ошибка');
+});
+
+socket.on('user_joined', (data) => {
+    onlineCount.textContent = `Онлайн: ${data.online_count}`;
+    const systemMessage = document.createElement('div');
+    systemMessage.className = 'system-message';
+    systemMessage.textContent = `${escapeHtml(data.username)} присоединился к чату`;
+    messagesContainer.appendChild(systemMessage);
+    scrollToBottom();
+});
+
+socket.on('user_left', (data) => {
+    onlineCount.textContent = `Онлайн: ${data.online_count}`;
+    const systemMessage = document.createElement('div');
+    systemMessage.className = 'system-message';
+    systemMessage.textContent = `${escapeHtml(data.username)} покинул чат`;
+    messagesContainer.appendChild(systemMessage);
+    scrollToBottom();
+});
+
+socket.on('user_typing', (data) => {
+    if (data.typing) {
+        typingIndicator.textContent = `${escapeHtml(data.username)} печатает...`;
+        typingIndicator.style.display = 'block';
+    } else {
+        typingIndicator.style.display = 'none';
+    }
+});
+
+// События интерфейса
+sendButton.addEventListener('click', sendMessage);
+
+messageInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+messageInput.addEventListener('input', () => {
+    adjustTextareaHeight();
+    startTyping();
+});
+
+messageInput.addEventListener('keyup', adjustTextareaHeight);
+
+// Инициализация
+adjustTextareaHeight();
+</script>
+{% endblock %}

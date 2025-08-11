@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="sidebar">
+        <div class="user-info">
+            <img src="/static/avatars/{{ user.avatar }}" alt="Avatar">
+            <span>{{ user.username }}</span>
+            <a href="{{ url_for('settings') }}">Settings</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        <div class="new-chat">
+            <input type="text" id="new-chat-username" placeholder="Enter username to start chat">
+            <button onclick="createChat()">Add Chat</button>
+        </div>
+        <h3>Chats</h3>
+        <ul class="contacts">
+            {% for contact in contacts %}
+            <li data-user-id="{{ contact.id }}" onclick="selectChat({{ contact.id }})">
+                <span class="status" data-user-id="{{ contact.id }}"></span>
+                {{ contact.username }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="chat">
+        <div class="messages" id="messages"></div>
+        <div class="input-area">
+            <input type="text" id="message-input" placeholder="Type a message...">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+{% if show_settings %}
+<div class="settings-modal">
+    <form method="POST">
+        <h2>Settings</h2>
+        <input type="text" name="username" value="{{ user.username }}" placeholder="New username">
+        <button type="submit">Save</button>
+    </form>
+</div>
+{% endif %}
+
+<script>
+    const currentUserId = {{ user.id }};
+    let selectedUserId = null;
+
+    function createChat() {
+        const username = document.getElementById('new-chat-username').value;
+        fetch('/create_chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `username=${encodeURIComponent(username)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                addContact(data.user_id, data.username);
+                document.getElementById('new-chat-username').value = '';
+            } else {
+                alert(data.error);
+            }
+        });
+    }
+
+    function addContact(userId, username) {
+        const contacts = document.querySelector('.contacts');
+        if (!contacts.querySelector(`li[data-user-id="${userId}"]`)) {
+            const li = document.createElement('li');
+            li.dataset.userId = userId;
+            li.innerHTML = `<span class="status" data-user-id="${userId}"></span>${username}`;
+            li.onclick = () => selectChat(userId);
+            contacts.appendChild(li);
+        }
+    }
+
+    function selectChat(userId) {
+        selectedUserId = userId;
+        const room = Math.min(currentUserId, selectedUserId) + '_' + Math.max(currentUserId, selectedUserId);
+        socket.emit('join', { room: room });
+        loadMessages(userId);
+    }
+
+    function loadMessages(contactId) {
+        fetch(`/get_messages/${contactId}`)
+        .then(response => response.json())
+        .then(messages => {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML = '';
+            messages.forEach(msg => {
+                const message = document.createElement('div');
+                message.textContent = `${msg.sender_id === currentUserId ? 'You' : 'Them'}: ${msg.content} (${msg.timestamp})`;
+                messagesDiv.appendChild(message);
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+    }
+
+    // Инициализация статусов при загрузке
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.contacts li').forEach(li => {
+            const userId = li.dataset.userId;
+            const status = li.querySelector('.status');
+            status.classList.remove('online'); // Сбрасываем статус по умолчанию
+        });
+    });
+</script>
+{% endblock %}
